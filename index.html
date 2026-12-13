@@ -14,11 +14,11 @@ header b{font-weight:500;font-size:18px;letter-spacing:-.01em}
 header span{color:var(--ink);font-weight:300;letter-spacing:.02em}
 header i{font-style:normal;color:var(--acc);font-weight:500}
 main{flex:1;display:grid;place-items:center;padding:0 clamp(8px,3vw,40px);min-height:0}
-#stage{--h:min(74vh,46vw);width:calc(var(--h)*2);max-width:100%;height:var(--h);transition:transform .6s cubic-bezier(.3,.7,.2,1)}
+#stage{--w:min(calc(100vw - 24px),calc(74vh*2));width:var(--w);max-width:100%;height:calc(var(--w)/2);transition:transform .6s cubic-bezier(.3,.7,.2,1)}
 #stage.cover{transform:translateX(-25%)}#stage.back{transform:translateX(25%)}
 #book{width:100%;height:100%;filter:drop-shadow(0 18px 28px rgba(0,0,0,.16))}
 .page{background:#fff;overflow:hidden}.page img{width:100%;height:100%;display:block;object-fit:cover;-webkit-user-drag:none;user-select:none}
-@media (max-width:700px){#stage{--h:min(92vw,62vh);width:var(--h)}#stage.cover,#stage.back{transform:none}}
+@media (max-width:700px){main{padding:0 8px}}
 nav{display:flex;align-items:center;justify-content:center;gap:22px;padding:6px 0 26px}
 nav button{all:unset;cursor:pointer;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:var(--ink);transition:color .2s,background .2s}
 nav button:hover{color:var(--acc)}nav button[disabled]{opacity:.2;cursor:default}nav button:focus-visible{outline:2px solid var(--acc)}
@@ -46,18 +46,33 @@ var N=44,EXT=".jpg",real=[],imgs=[],loaded={},PH="data:image/gif;base64,R0lGODlh
 for(var i=1;i<=N;i++) real.push("pages/pages"+(i>1?i:"")+EXT);
 var $=function(s){return document.querySelector(s)},stage=$("#stage"),count=$("#count"),on=true,ctx=null,pf;
 
-/* paper-turn sound, synthesised (no audio file needed) */
+/* page-turn sound: soft, low-passed paper whoosh with a gentle landing (synthesised, no file) */
+var buf=null;
+function makeBuf(){
+  var sr=ctx.sampleRate,d=.7,n=sr*d|0,b=ctx.createBuffer(1,n,sr),a=b.getChannelData(0),last=0,ph=Math.random()*6.28;
+  for(var i=0;i<n;i++){
+    var t=i/n,w=Math.random()*2-1;
+    last=(last+.05*w)/1.05;                                              /* brown-ish noise: warm, not hissy */
+    var body=t<.9?Math.pow(Math.sin(Math.PI*t/.9),1.6):0;               /* swell and fade of the sweep */
+    var flutter=.78+.22*Math.sin(2*Math.PI*(14+10*t)*t+ph);              /* paper rustle */
+    var land=t>.86?Math.exp(-(t-.86)*55)*.55:0;                          /* soft pat as the page lands */
+    a[i]=(last*3.2+w*.05)*(body*flutter+land);
+  }
+  return b;
+}
 function swish(){
   if(!on) return;
   try{
     ctx=ctx||new (window.AudioContext||window.webkitAudioContext)(); if(ctx.state==="suspended") ctx.resume();
-    var d=.42,n=ctx.sampleRate*d|0,b=ctx.createBuffer(1,n,ctx.sampleRate),a=b.getChannelData(0);
-    for(var i=0;i<n;i++){var t=i/n;a[i]=(Math.random()*2-1)*Math.sin(Math.PI*t)*(0.6+0.4*Math.random())}
-    var s=ctx.createBufferSource();s.buffer=b;
-    var f=ctx.createBiquadFilter();f.type="bandpass";f.Q.value=.8;
-    f.frequency.setValueAtTime(1400,ctx.currentTime);f.frequency.exponentialRampToValueAtTime(4800,ctx.currentTime+d);
-    var g=ctx.createGain();g.gain.value=.35;
-    s.connect(f);f.connect(g);g.connect(ctx.destination);s.start();
+    buf=buf||makeBuf();
+    var t0=ctx.currentTime,s=ctx.createBufferSource();s.buffer=buf;s.playbackRate.value=.92+Math.random()*.16;
+    var hp=ctx.createBiquadFilter();hp.type="highpass";hp.frequency.value=180;
+    var lp=ctx.createBiquadFilter();lp.type="lowpass";lp.Q.value=.6;
+    lp.frequency.setValueAtTime(700,t0);
+    lp.frequency.exponentialRampToValueAtTime(2600,t0+.4);
+    lp.frequency.exponentialRampToValueAtTime(900,t0+.7);
+    var g=ctx.createGain();g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(.2,t0+.06);
+    s.connect(hp);hp.connect(lp);lp.connect(g);g.connect(ctx.destination);s.start();
   }catch(e){}
 }
 /* the files are large: load only pages near the reader, free the far ones */
@@ -74,7 +89,7 @@ function ensure(c){
 }
 function label(i){
   if(i===0) return "Cover"; if(i>=N-1) return "Back cover";
-  var lo=i%2?i:i-1; return innerWidth>700?(lo+1)+" – "+(lo+2):(i+1)+" / "+N;
+  var lo=i%2?i:i-1; return (lo+1)+" – "+(lo+2);
 }
 function sync(){
   var i=pf.getCurrentPageIndex();
@@ -84,8 +99,8 @@ function sync(){
   $("#prev").disabled=i===0; $("#next").disabled=i>=N-1;
   try{history.replaceState(null,"",i?"#p"+(i+1):location.pathname)}catch(e){}
 }
-pf=new St.PageFlip($("#book"),{width:600,height:600,size:"stretch",minWidth:240,maxWidth:1200,minHeight:240,maxHeight:1200,
-  showCover:true,drawShadow:true,maxShadowOpacity:.35,flippingTime:800,usePortrait:true,mobileScrollSupport:false,autoSize:true});
+pf=new St.PageFlip($("#book"),{width:600,height:600,size:"stretch",minWidth:100,maxWidth:1200,minHeight:100,maxHeight:1200,
+  showCover:true,drawShadow:true,maxShadowOpacity:.35,flippingTime:800,usePortrait:false,mobileScrollSupport:false,autoSize:true});
 var book=$("#book");
 real.forEach(function(src,i){
   var d=document.createElement("div");d.className="page";
