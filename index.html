@@ -61,16 +61,14 @@ function audio(){
 }
 addEventListener("pointerdown",function(){try{audio()}catch(e){}},{once:true});
 function makeBuf(){
-  var sr=ctx.sampleRate,d=.7,n=sr*d|0,b=ctx.createBuffer(1,n,sr),a=b.getChannelData(0),last=0,ph=Math.random()*6.28,click=0;
+  var sr=ctx.sampleRate,d=.7,n=sr*d|0,b=ctx.createBuffer(1,n,sr),a=b.getChannelData(0),last=0,ph=Math.random()*6.28;
   for(var i=0;i<n;i++){
     var t=i/n,w=Math.random()*2-1;
     last=(last+.05*w)/1.05;                                              /* brown-ish noise: warm, not hissy */
     var body=t<.9?Math.pow(Math.sin(Math.PI*t/.9),1.6):0;               /* swell and fade of the sweep */
     var flutter=.78+.22*Math.sin(2*Math.PI*(14+10*t)*t+ph);              /* paper rustle */
-    var land=t>.86?Math.exp(-(t-.86)*55)*.55:0;                          /* soft pat as the page lands */
-    if(Math.random()<.0007) click=(Math.random()<.5?-1:1)*(.25+Math.random()*.35);   /* faint paper crackle */
-    click*=.93;
-    a[i]=(last*3.2+w*.05)*(body*flutter+land)+click*body*.5;
+    var land=t>.86?(1-Math.exp(-(t-.86)*120))*Math.exp(-(t-.86)*38)*.3:0;   /* very soft landing */
+    a[i]=(last*3.2+w*.02)*(body*flutter+land);
   }
   return b;
 }
@@ -83,13 +81,14 @@ function swish(){
       var g0=ctx.createGain();g0.gain.value=.9;s.connect(g0);g0.connect(ctx.destination);s.start();return;
     }
     buf=buf||makeBuf();s.buffer=buf;s.playbackRate.value=.92+Math.random()*.16;
-    var hp=ctx.createBiquadFilter();hp.type="highpass";hp.frequency.value=180;
-    var lp=ctx.createBiquadFilter();lp.type="lowpass";lp.Q.value=.6;
-    lp.frequency.setValueAtTime(700,t0);
-    lp.frequency.exponentialRampToValueAtTime(2600,t0+.4);
-    lp.frequency.exponentialRampToValueAtTime(900,t0+.7);
-    var g=ctx.createGain();g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(.2,t0+.06);
-    s.connect(hp);hp.connect(lp);lp.connect(g);g.connect(ctx.destination);s.start();
+    var hp=ctx.createBiquadFilter();hp.type="highpass";hp.frequency.value=140;
+    var lp=ctx.createBiquadFilter();lp.type="lowpass";lp.Q.value=.5;
+    lp.frequency.setValueAtTime(450,t0);
+    lp.frequency.exponentialRampToValueAtTime(1500,t0+.4);
+    lp.frequency.exponentialRampToValueAtTime(600,t0+.7);
+    var lp2=ctx.createBiquadFilter();lp2.type="lowpass";lp2.frequency.value=1800;lp2.Q.value=.5;
+    var g=ctx.createGain();g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(.13,t0+.14);
+    s.connect(hp);hp.connect(lp);lp.connect(lp2);lp2.connect(g);g.connect(ctx.destination);s.start();
   }catch(e){}
 }
 /* the files are large: load only pages near the reader, free the far ones */
