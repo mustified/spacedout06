@@ -37,7 +37,8 @@ nav svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;st
   <button id="next" aria-label="Next page"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
   <button id="snd" aria-label="Toggle sound"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="w" d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/></svg></button>
 </nav>
-<script src="page-flip.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.js"></script>
+<script>window.St||document.write('<script src="page-flip.js"><\/script>')</script>
 <script>
 (function(){
 var N=44,EXT=".jpg",real=[],imgs=[],loaded={},PH="data:image/gif;base64,R0lGODlhAQABAAAAACwAAAAAAQABAAA=";
@@ -66,8 +67,8 @@ function ensure(c){
     if(!im) continue;
     if(want&&!loaded[k]){
       loaded[k]=1;
-      (function(im,k){im.onerror=function(){im.onerror=null;im.src=real[k].replace(/\.jpg$/,".JPG")}})(im,k);
-      im.src=real[k];
+      (function(im,k){var n="pages"+(k>0?k+1:""),c=["pages/"+n+".jpg","pages/"+n+".JPG",n+".jpg",n+".JPG"],j=0;
+        im.onerror=function(){if(++j<c.length)im.src=c[j];else im.onerror=null};im.src=c[0]})(im,k);
     }else if(!want&&loaded[k]){loaded[k]=0;im.onerror=null;im.src=PH}
   }
 }
