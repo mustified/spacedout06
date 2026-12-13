@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Spaced Out · Issue 06 — Roots</title>
+<meta name="claude:search" content="Minimal white flipbook reader for Spaced Out Issue 06, Roots: a letter to home, the October 2026 student magazine of SPA Delhi. Readers turn the 44 pages like a printed magazine, with a paper page-turn sound. Roboto type and an orange accent taken from the cover.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500&amp;display=swap">
+<style>
+:root{--acc:#d08818;--ink:#111;--mute:#8a8a8a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}html,body{height:100%}
+body{margin:0;background:#fff;color:var(--ink);font:400 14px/1.4 Roboto,Arial,sans-serif;display:flex;flex-direction:column}
+header{padding:22px clamp(18px,4vw,44px);display:flex;align-items:baseline;gap:14px}
+header b{font-weight:500;font-size:18px;letter-spacing:-.01em}
+header span{color:var(--mute);font-weight:300}
+header i{font-style:normal;color:var(--acc);font-weight:500}
+main{flex:1;display:grid;place-items:center;padding:0 clamp(8px,3vw,40px);min-height:0}
+#stage{--h:min(74vh,46vw);width:calc(var(--h)*2);max-width:100%;height:var(--h);transition:transform .6s cubic-bezier(.3,.7,.2,1)}
+#stage.cover{transform:translateX(-25%)}#stage.back{transform:translateX(25%)}
+#book{width:100%;height:100%}
+@media (max-width:700px){#stage{--h:min(92vw,62vh);width:var(--h)}#stage.cover,#stage.back{transform:none}}
+nav{display:flex;align-items:center;justify-content:center;gap:22px;padding:6px 0 26px}
+nav button{all:unset;cursor:pointer;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:var(--ink);transition:color .2s,background .2s}
+nav button:hover{color:var(--acc)}nav button[disabled]{opacity:.2;cursor:default}nav button:focus-visible{outline:2px solid var(--acc)}
+nav svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#count{min-width:96px;text-align:center;font-weight:300;color:var(--mute);font-variant-numeric:tabular-nums}
+#snd{position:absolute;right:clamp(14px,3vw,36px);bottom:26px}
+#snd.off{color:var(--mute)}#snd.off .w{display:none}
+</style>
+</head>
+<body>
+<header><b>Spaced Out</b><span>Issue 06 · <i>Roots</i> — a letter to home</span></header>
+<main><div id="stage" class="cover"><div id="book"></div></div></main>
+<nav>
+  <button id="prev" aria-label="Previous page"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <span id="count">Cover</span>
+  <button id="next" aria-label="Next page"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+  <button id="snd" aria-label="Toggle sound"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="w" d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/></svg></button>
+</nav>
+<script src="https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.js"></script>
+<script>
+(function(){
+var N=44,pages=[];
+for(var i=1;i<=N;i++) pages.push("pages/"+String(i).padStart(2,"0")+".jpg");
+var $=function(s){return document.querySelector(s)},stage=$("#stage"),count=$("#count"),on=true,ctx=null,pf;
+
+/* paper-turn sound, synthesised (no audio file needed) */
+function swish(){
+  if(!on) return;
+  try{
+    ctx=ctx||new (window.AudioContext||window.webkitAudioContext)(); if(ctx.state==="suspended") ctx.resume();
+    var d=.42,n=ctx.sampleRate*d|0,b=ctx.createBuffer(1,n,ctx.sampleRate),a=b.getChannelData(0);
+    for(var i=0;i<n;i++){var t=i/n;a[i]=(Math.random()*2-1)*Math.sin(Math.PI*t)*(0.6+0.4*Math.random())}
+    var s=ctx.createBufferSource();s.buffer=b;
+    var f=ctx.createBiquadFilter();f.type="bandpass";f.Q.value=.8;
+    f.frequency.setValueAtTime(1400,ctx.currentTime);f.frequency.exponentialRampToValueAtTime(4800,ctx.currentTime+d);
+    var g=ctx.createGain();g.gain.value=.35;
+    s.connect(f);f.connect(g);g.connect(ctx.destination);s.start();
+  }catch(e){}
+}
+function label(i){
+  if(i===0) return "Cover"; if(i>=N-1) return "Back cover";
+  var lo=i%2?i:i-1; return innerWidth>700?(lo+1)+" – "+(lo+2):(i+1)+" / "+N;
+}
+function sync(){
+  var i=pf.getCurrentPageIndex();
+  count.textContent=label(i);
+  stage.classList.toggle("cover",i===0); stage.classList.toggle("back",i>=N-1);
+  $("#prev").disabled=i===0; $("#next").disabled=i>=N-1;
+  try{history.replaceState(null,"",i?"#p"+(i+1):location.pathname)}catch(e){}
+}
+pf=new St.PageFlip($("#book"),{width:600,height:600,size:"stretch",minWidth:240,maxWidth:1200,minHeight:240,maxHeight:1200,
+  showCover:true,drawShadow:true,maxShadowOpacity:.35,flippingTime:800,usePortrait:true,mobileScrollSupport:false,autoSize:true});
+pf.loadFromImages(pages);
+pf.on("init",sync); pf.on("flip",sync); pf.on("changeState",function(e){if(e.data==="flipping") swish()});
+var m=location.hash.match(/^#p(\d+)$/);
+if(m) setTimeout(function(){pf.turnToPage(Math.min(Math.max(+m[1],1),N)-1);sync()},60);
+$("#prev").onclick=function(){pf.flipPrev()}; $("#next").onclick=function(){pf.flipNext()};
+$("#snd").onclick=function(){on=!on;this.classList.toggle("off",!on)};
+addEventListener("keydown",function(e){if(e.key==="ArrowRight")pf.flipNext();if(e.key==="ArrowLeft")pf.flipPrev()});
+})();
+</script>
+</body>
+</html>
