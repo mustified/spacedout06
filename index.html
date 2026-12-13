@@ -8,30 +8,26 @@
 <style>
 :root{--acc:#d08818;--ink:#111;--mute:#8a8a8a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box}html,body{height:100%}
-body{margin:0;background:radial-gradient(ellipse at 50% 48%,#f4f2ee 0%,#e9e7e2 58%,#dedbd5 100%);color:var(--ink);font:400 14px/1.4 Roboto,Arial,sans-serif;display:flex;flex-direction:column}
+body{margin:0;background:#fff;color:var(--ink);font:400 14px/1.4 Roboto,Arial,sans-serif;display:flex;flex-direction:column}
 header{padding:22px clamp(18px,4vw,44px);display:flex;align-items:baseline;justify-content:space-between;gap:14px}
 header b{font-weight:500;font-size:18px;letter-spacing:-.01em}
 header span{color:var(--ink);font-weight:300;letter-spacing:.02em}
 header i{font-style:normal;color:var(--acc);font-weight:500}
 main{flex:1;display:grid;place-items:center;padding:0 clamp(8px,3vw,40px);min-height:0}
-#stage{--w:min(calc(100vw - 24px),calc(74vh*2));width:var(--w);max-width:100%;height:calc(var(--w)/2);position:relative;transition:transform .75s cubic-bezier(.22,.72,.18,1);perspective:1800px;filter:drop-shadow(0 24px 24px rgba(35,29,20,.18)) drop-shadow(0 5px 8px rgba(35,29,20,.12))}
-/* A restrained central gutter: a soft trough and a narrow reflected-paper highlight
-   create the shallow curvature visible where the two halves meet. */
-#stage:before{content:"";position:absolute;z-index:30;pointer-events:none;top:0;bottom:0;left:50%;width:7.5%;transform:translateX(-50%);background:linear-gradient(90deg,rgba(25,20,14,0) 0%,rgba(25,20,14,.035) 22%,rgba(18,14,10,.13) 43%,rgba(255,255,255,.22) 49%,rgba(255,255,255,.10) 55%,rgba(18,14,10,.10) 68%,rgba(25,20,14,0) 100%);mix-blend-mode:multiply;opacity:.82}
-#stage:after{content:"";position:absolute;z-index:31;pointer-events:none;top:0;bottom:0;left:50%;width:2px;transform:translateX(-50%);background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(30,22,12,.18) 12%,rgba(30,22,12,.12) 50%,rgba(30,22,12,.18) 88%,rgba(255,255,255,.12));box-shadow:0 0 9px rgba(0,0,0,.10)}
+#stage{--w:min(calc(100vw - 24px),calc(74vh*2));width:var(--w);max-width:100%;height:calc(var(--w)/2);transition:transform .6s cubic-bezier(.3,.7,.2,1)}
 #stage.cover{transform:translateX(-25%)}#stage.back{transform:translateX(25%)}
-#book{width:100%;height:100%;position:relative;filter:drop-shadow(0 2px 3px rgba(0,0,0,.12))}
-.page{position:relative;background:linear-gradient(90deg,#e8e5df 0%,#fff 2.2%,#fff 97.5%,#e7e3dc 100%);overflow:hidden;box-shadow:inset 0 0 1px rgba(50,40,25,.3),inset 0 0 18px rgba(40,32,20,.035)}
-.page img{width:100%;height:100%;display:block;object-fit:cover;-webkit-user-drag:none;user-select:none}
-/* Subtle paper sheen and edge falloff; kept restrained so artwork stays legible. */
-.page:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(20,16,10,.13),transparent 5%,transparent 94%,rgba(20,16,10,.10)),linear-gradient(180deg,rgba(255,255,255,.10),transparent 12%,transparent 88%,rgba(25,20,12,.055));mix-blend-mode:multiply}
-.page:before{content:"";position:absolute;z-index:2;top:0;bottom:0;right:0;width:10px;pointer-events:none;background:linear-gradient(90deg,transparent,rgba(30,24,15,.12));opacity:.55}
+#book{width:100%;height:100%;filter:drop-shadow(0 2px 3px rgba(0,0,0,.12)) drop-shadow(0 22px 30px rgba(0,0,0,.18))}
+.page{background:#fff;overflow:hidden}
+.stf__item{position:absolute}
+.stf__item.--left::after,.stf__item.--right::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:3}
+.stf__item.--right::after{background:linear-gradient(to right,rgba(0,0,0,.26) 0,rgba(0,0,0,.10) 2.5%,rgba(0,0,0,.035) 7%,rgba(0,0,0,0) 14%),linear-gradient(to right,rgba(255,255,255,0) 65%,rgba(255,255,255,.07) 100%)}
+.stf__item.--left::after{background:linear-gradient(to left,rgba(0,0,0,.26) 0,rgba(0,0,0,.10) 2.5%,rgba(0,0,0,.035) 7%,rgba(0,0,0,0) 14%),linear-gradient(to left,rgba(255,255,255,0) 65%,rgba(255,255,255,.07) 100%)}.page img{width:100%;height:100%;display:block;object-fit:cover;-webkit-user-drag:none;user-select:none}
 @media (max-width:700px){main{padding:0 8px}}
 nav{display:flex;align-items:center;justify-content:center;gap:22px;padding:6px 0 26px}
 nav button{all:unset;cursor:pointer;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:var(--ink);transition:color .2s,background .2s}
 nav button:hover{color:var(--acc)}nav button[disabled]{opacity:.2;cursor:default}nav button:focus-visible{outline:2px solid var(--acc)}
 nav svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-#count{min-width:96px;text-align:center;font-weight:300;color:#77736d;font-variant-numeric:tabular-nums}
+#count{min-width:96px;text-align:center;font-weight:300;color:var(--mute);font-variant-numeric:tabular-nums}
 #snd{position:absolute;right:clamp(14px,3vw,36px);bottom:26px}
 #snd.off{color:var(--mute)}#snd.off .w{display:none}
 </style>
@@ -43,7 +39,7 @@ nav svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;st
   <button id="prev" aria-label="Previous page"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
   <span id="count">Cover</span>
   <button id="next" aria-label="Next page"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
-  <button id="snd" aria-label="Toggle page-turn sound" title="Toggle page-turn sound"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="w" d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/></svg></button>
+  <button id="snd" aria-label="Toggle sound"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="w" d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/></svg></button>
 </nav>
 <script src="https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.js"></script>
 <script>window.St||document.write('<script src="page-flip.js"><\/script>')</script>
@@ -54,46 +50,46 @@ var N=44,EXT=".jpg",real=[],imgs=[],loaded={},PH="data:image/gif;base64,R0lGODlh
 for(var i=1;i<=N;i++) real.push("pages/pages"+(i>1?i:"")+EXT);
 var $=function(s){return document.querySelector(s)},stage=$("#stage"),count=$("#count"),on=true,ctx=null,pf;
 
-/* Layered paper-turn sound. Synthesised locally (no external audio file):
-   soft low-frequency air movement + papery flutter + a quiet landing tap. */
-var noiseBuf=null;
-function makeNoise(){
-  var sr=ctx.sampleRate,d=.9,n=Math.floor(sr*d),b=ctx.createBuffer(1,n,sr),a=b.getChannelData(0),brown=0;
+/* page-turn sound: plays sound/flip.mp3 if you add one, otherwise a soft synthesised paper whoosh */
+var buf=null,sample=null;
+function audio(){
+  if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)();
+    fetch("sound/flip.mp3").then(function(r){if(!r.ok)throw 0;return r.arrayBuffer()})
+      .then(function(b){return ctx.decodeAudioData(b)}).then(function(d){sample=d}).catch(function(){});}
+  if(ctx.state==="suspended") ctx.resume();
+  return ctx;
+}
+addEventListener("pointerdown",function(){try{audio()}catch(e){}},{once:true});
+function makeBuf(){
+  var sr=ctx.sampleRate,d=.7,n=sr*d|0,b=ctx.createBuffer(1,n,sr),a=b.getChannelData(0),last=0,ph=Math.random()*6.28,click=0;
   for(var i=0;i<n;i++){
-    var t=i/n,white=Math.random()*2-1;
-    brown=(brown+.035*white)/1.035;
-    var envelope=Math.pow(Math.max(0,Math.sin(Math.PI*t)),1.25);
-    var flutter=.76+.24*Math.sin(2*Math.PI*(12+16*t)*t+Math.random()*.04);
-    var fine=Math.sin(2*Math.PI*(37+8*Math.sin(t*8))*t)*.018;
-    a[i]=(brown*2.9+white*.045+fine)*(envelope*flutter);
+    var t=i/n,w=Math.random()*2-1;
+    last=(last+.05*w)/1.05;                                              /* brown-ish noise: warm, not hissy */
+    var body=t<.9?Math.pow(Math.sin(Math.PI*t/.9),1.6):0;               /* swell and fade of the sweep */
+    var flutter=.78+.22*Math.sin(2*Math.PI*(14+10*t)*t+ph);              /* paper rustle */
+    var land=t>.86?Math.exp(-(t-.86)*55)*.55:0;                          /* soft pat as the page lands */
+    if(Math.random()<.0007) click=(Math.random()<.5?-1:1)*(.25+Math.random()*.35);   /* faint paper crackle */
+    click*=.93;
+    a[i]=(last*3.2+w*.05)*(body*flutter+land)+click*body*.5;
   }
   return b;
 }
 function swish(){
-  if(!on)return;
+  if(!on) return;
   try{
-    ctx=ctx||new(window.AudioContext||window.webkitAudioContext)();
-    if(ctx.state==="suspended")ctx.resume();
-    noiseBuf=noiseBuf||makeNoise();
-    var t=ctx.currentTime,src=ctx.createBufferSource();src.buffer=noiseBuf;
-    src.playbackRate.value=.92+Math.random()*.13;
-    var hp=ctx.createBiquadFilter();hp.type="highpass";hp.frequency.value=115;
-    var lp=ctx.createBiquadFilter();lp.type="lowpass";lp.Q.value=.55;
-    lp.frequency.setValueAtTime(650,t);
-    lp.frequency.exponentialRampToValueAtTime(2100,t+.31);
-    lp.frequency.exponentialRampToValueAtTime(850,t+.82);
-    var gain=ctx.createGain();gain.gain.setValueAtTime(.0001,t);
-    gain.gain.linearRampToValueAtTime(.145,t+.09);
-    gain.gain.exponentialRampToValueAtTime(.0001,t+.88);
-    src.connect(hp);hp.connect(lp);lp.connect(gain);gain.connect(ctx.destination);
-    src.start(t);src.stop(t+.91);
-    /* tiny soft landing, deliberately quieter than the rustle */
-    var osc=ctx.createOscillator(),tap=ctx.createGain();
-    osc.type="sine";osc.frequency.setValueAtTime(115+Math.random()*18,t+.72);
-    osc.frequency.exponentialRampToValueAtTime(62,t+.83);
-    tap.gain.setValueAtTime(.0001,t+.72);tap.gain.linearRampToValueAtTime(.018,t+.735);
-    tap.gain.exponentialRampToValueAtTime(.0001,t+.86);
-    osc.connect(tap);tap.connect(ctx.destination);osc.start(t+.72);osc.stop(t+.87);
+    audio(); var t0=ctx.currentTime,s=ctx.createBufferSource();
+    if(sample){
+      s.buffer=sample;s.playbackRate.value=.96+Math.random()*.08;
+      var g0=ctx.createGain();g0.gain.value=.9;s.connect(g0);g0.connect(ctx.destination);s.start();return;
+    }
+    buf=buf||makeBuf();s.buffer=buf;s.playbackRate.value=.92+Math.random()*.16;
+    var hp=ctx.createBiquadFilter();hp.type="highpass";hp.frequency.value=180;
+    var lp=ctx.createBiquadFilter();lp.type="lowpass";lp.Q.value=.6;
+    lp.frequency.setValueAtTime(700,t0);
+    lp.frequency.exponentialRampToValueAtTime(2600,t0+.4);
+    lp.frequency.exponentialRampToValueAtTime(900,t0+.7);
+    var g=ctx.createGain();g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(.2,t0+.06);
+    s.connect(hp);hp.connect(lp);lp.connect(g);g.connect(ctx.destination);s.start();
   }catch(e){}
 }
 /* the files are large: load only pages near the reader, free the far ones */
@@ -121,11 +117,10 @@ function sync(){
   try{history.replaceState(null,"",i?"#p"+(i+1):location.pathname)}catch(e){}
 }
 pf=new St.PageFlip($("#book"),{width:600,height:600,size:"stretch",minWidth:100,maxWidth:1200,minHeight:100,maxHeight:1200,
-  showCover:true,drawShadow:true,maxShadowOpacity:.48,flippingTime:950,usePortrait:false,mobileScrollSupport:false,autoSize:true,showPageCorners:true});
+  showCover:true,drawShadow:true,maxShadowOpacity:.6,flippingTime:950,usePortrait:false,mobileScrollSupport:false,autoSize:true});
 var book=$("#book");
 real.forEach(function(src,i){
   var d=document.createElement("div");d.className="page";
-  if(i===0||i===N-1) d.setAttribute("data-density","hard");
   var im=new Image();im.src=PH;imgs[i]=im;im.alt="Spaced Out Issue 06, page "+(i+1);im.draggable=false;d.appendChild(im);book.appendChild(d);
 });
 pf.loadFromHTML(book.querySelectorAll(".page"));
