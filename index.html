@@ -3,21 +3,21 @@
 <head>
 <meta charset="utf-8">
 <title>Spaced Out · Issue 06 — Roots</title>
-<meta name="claude:search" content="Minimal white flipbook reader for Spaced Out Issue 06, Roots: a letter to home, the October 2026 student magazine of SPA Delhi. Readers turn the 44 pages like a printed magazine, with a paper page-turn sound. Roboto type and an orange accent taken from the cover.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500&amp;display=swap">
 <style>
 :root{--acc:#d08818;--ink:#111;--mute:#8a8a8a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box}html,body{height:100%}
 body{margin:0;background:#fff;color:var(--ink);font:400 14px/1.4 Roboto,Arial,sans-serif;display:flex;flex-direction:column}
-header{padding:22px clamp(18px,4vw,44px);display:flex;align-items:baseline;gap:14px}
+header{padding:22px clamp(18px,4vw,44px);display:flex;align-items:baseline;justify-content:space-between;gap:14px}
 header b{font-weight:500;font-size:18px;letter-spacing:-.01em}
-header span{color:var(--mute);font-weight:300}
+header span{color:var(--ink);font-weight:300;letter-spacing:.02em}
 header i{font-style:normal;color:var(--acc);font-weight:500}
 main{flex:1;display:grid;place-items:center;padding:0 clamp(8px,3vw,40px);min-height:0}
 #stage{--h:min(74vh,46vw);width:calc(var(--h)*2);max-width:100%;height:var(--h);transition:transform .6s cubic-bezier(.3,.7,.2,1)}
 #stage.cover{transform:translateX(-25%)}#stage.back{transform:translateX(25%)}
-#book{width:100%;height:100%}
+#book{width:100%;height:100%;filter:drop-shadow(0 18px 28px rgba(0,0,0,.16))}
+.page{background:#fff;overflow:hidden}.page img{width:100%;height:100%;display:block;object-fit:cover;-webkit-user-drag:none;user-select:none}
 @media (max-width:700px){#stage{--h:min(92vw,62vh);width:var(--h)}#stage.cover,#stage.back{transform:none}}
 nav{display:flex;align-items:center;justify-content:center;gap:22px;padding:6px 0 26px}
 nav button{all:unset;cursor:pointer;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:var(--ink);transition:color .2s,background .2s}
@@ -29,7 +29,7 @@ nav svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;st
 </style>
 </head>
 <body>
-<header><b>Spaced Out</b><span>Issue 06 · <i>Roots</i> — a letter to home</span></header>
+<header><b>Spaced Out</b><span>Issue 06 · <i>Roots</i></span></header>
 <main><div id="stage" class="cover"><div id="book"></div></div></main>
 <nav>
   <button id="prev" aria-label="Previous page"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
@@ -37,11 +37,12 @@ nav svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;st
   <button id="next" aria-label="Next page"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
   <button id="snd" aria-label="Toggle sound"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="w" d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/></svg></button>
 </nav>
-<script src="https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.js"></script>
+<script src="page-flip.js"></script>
 <script>
 (function(){
-var N=44,pages=[];
-for(var i=1;i<=N;i++) pages.push("pages/"+String(i).padStart(2,"0")+".jpg");
+var N=44,EXT=".jpg",real=[],imgs=[],loaded={},PH="data:image/gif;base64,R0lGODlhAQABAAAAACwAAAAAAQABAAA=";
+/* InDesign export names: pages, pages2, pages3 … pages44 */
+for(var i=1;i<=N;i++) real.push("pages/pages"+(i>1?i:"")+EXT);
 var $=function(s){return document.querySelector(s)},stage=$("#stage"),count=$("#count"),on=true,ctx=null,pf;
 
 /* paper-turn sound, synthesised (no audio file needed) */
@@ -58,12 +59,25 @@ function swish(){
     s.connect(f);f.connect(g);g.connect(ctx.destination);s.start();
   }catch(e){}
 }
+/* the files are large: load only pages near the reader, free the far ones */
+function ensure(c){
+  for(var k=0;k<N;k++){
+    var im=imgs[k],want=k>=c-4&&k<=c+9;
+    if(!im) continue;
+    if(want&&!loaded[k]){
+      loaded[k]=1;
+      (function(im,k){im.onerror=function(){im.onerror=null;im.src=real[k].replace(/\.jpg$/,".JPG")}})(im,k);
+      im.src=real[k];
+    }else if(!want&&loaded[k]){loaded[k]=0;im.onerror=null;im.src=PH}
+  }
+}
 function label(i){
   if(i===0) return "Cover"; if(i>=N-1) return "Back cover";
   var lo=i%2?i:i-1; return innerWidth>700?(lo+1)+" – "+(lo+2):(i+1)+" / "+N;
 }
 function sync(){
   var i=pf.getCurrentPageIndex();
+  ensure(i);
   count.textContent=label(i);
   stage.classList.toggle("cover",i===0); stage.classList.toggle("back",i>=N-1);
   $("#prev").disabled=i===0; $("#next").disabled=i>=N-1;
@@ -71,7 +85,14 @@ function sync(){
 }
 pf=new St.PageFlip($("#book"),{width:600,height:600,size:"stretch",minWidth:240,maxWidth:1200,minHeight:240,maxHeight:1200,
   showCover:true,drawShadow:true,maxShadowOpacity:.35,flippingTime:800,usePortrait:true,mobileScrollSupport:false,autoSize:true});
-pf.loadFromImages(pages);
+var book=$("#book");
+real.forEach(function(src,i){
+  var d=document.createElement("div");d.className="page";
+  if(i===0||i===N-1) d.setAttribute("data-density","hard");
+  var im=new Image();im.src=PH;imgs[i]=im;im.alt="Spaced Out Issue 06, page "+(i+1);im.draggable=false;d.appendChild(im);book.appendChild(d);
+});
+pf.loadFromHTML(book.querySelectorAll(".page"));
+var h0=location.hash.match(/^#p(\d+)$/);ensure(h0?Math.min(Math.max(+h0[1],1),N)-1:0);
 pf.on("init",sync); pf.on("flip",sync); pf.on("changeState",function(e){if(e.data==="flipping") swish()});
 var m=location.hash.match(/^#p(\d+)$/);
 if(m) setTimeout(function(){pf.turnToPage(Math.min(Math.max(+m[1],1),N)-1);sync()},60);
