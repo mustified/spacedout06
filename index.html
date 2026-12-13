@@ -14,7 +14,11 @@ header b{font-weight:500;font-size:18px;letter-spacing:-.01em}
 header span{color:var(--ink);font-weight:300;letter-spacing:.02em}
 header i{font-style:normal;color:var(--acc);font-weight:500}
 main{flex:1;display:grid;place-items:center;padding:0 clamp(8px,3vw,40px);min-height:0}
-#stage{--w:min(calc(100vw - 24px),calc(74vh*2));width:var(--w);max-width:100%;height:calc(var(--w)/2);transition:transform .75s cubic-bezier(.22,.72,.18,1);perspective:1800px;filter:drop-shadow(0 24px 24px rgba(35,29,20,.18)) drop-shadow(0 5px 8px rgba(35,29,20,.12))}
+#stage{--w:min(calc(100vw - 24px),calc(74vh*2));width:var(--w);max-width:100%;height:calc(var(--w)/2);position:relative;transition:transform .75s cubic-bezier(.22,.72,.18,1);perspective:1800px;filter:drop-shadow(0 24px 24px rgba(35,29,20,.18)) drop-shadow(0 5px 8px rgba(35,29,20,.12))}
+/* A restrained central gutter: a soft trough and a narrow reflected-paper highlight
+   create the shallow curvature visible where the two halves meet. */
+#stage:before{content:"";position:absolute;z-index:30;pointer-events:none;top:0;bottom:0;left:50%;width:7.5%;transform:translateX(-50%);background:linear-gradient(90deg,rgba(25,20,14,0) 0%,rgba(25,20,14,.035) 22%,rgba(18,14,10,.13) 43%,rgba(255,255,255,.22) 49%,rgba(255,255,255,.10) 55%,rgba(18,14,10,.10) 68%,rgba(25,20,14,0) 100%);mix-blend-mode:multiply;opacity:.82}
+#stage:after{content:"";position:absolute;z-index:31;pointer-events:none;top:0;bottom:0;left:50%;width:2px;transform:translateX(-50%);background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(30,22,12,.18) 12%,rgba(30,22,12,.12) 50%,rgba(30,22,12,.18) 88%,rgba(255,255,255,.12));box-shadow:0 0 9px rgba(0,0,0,.10)}
 #stage.cover{transform:translateX(-25%)}#stage.back{transform:translateX(25%)}
 #book{width:100%;height:100%;position:relative;filter:drop-shadow(0 2px 3px rgba(0,0,0,.12))}
 .page{position:relative;background:linear-gradient(90deg,#e8e5df 0%,#fff 2.2%,#fff 97.5%,#e7e3dc 100%);overflow:hidden;box-shadow:inset 0 0 1px rgba(50,40,25,.3),inset 0 0 18px rgba(40,32,20,.035)}
@@ -39,7 +43,7 @@ nav svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;st
   <button id="prev" aria-label="Previous page"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
   <span id="count">Cover</span>
   <button id="next" aria-label="Next page"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
-  <button id="snd" aria-label="Toggle sound"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="w" d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/></svg></button>
+  <button id="snd" aria-label="Toggle page-turn sound" title="Toggle page-turn sound"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="w" d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/></svg></button>
 </nav>
 <script src="https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.js"></script>
 <script>window.St||document.write('<script src="page-flip.js"><\/script>')</script>
@@ -50,34 +54,46 @@ var N=44,EXT=".jpg",real=[],imgs=[],loaded={},PH="data:image/gif;base64,R0lGODlh
 for(var i=1;i<=N;i++) real.push("pages/pages"+(i>1?i:"")+EXT);
 var $=function(s){return document.querySelector(s)},stage=$("#stage"),count=$("#count"),on=true,ctx=null,pf;
 
-/* page-turn sound: soft, low-passed paper whoosh with a gentle landing (synthesised, no file) */
-var buf=null;
-function makeBuf(){
-  var sr=ctx.sampleRate,d=.82,n=sr*d|0,b=ctx.createBuffer(1,n,sr),a=b.getChannelData(0),last=0,ph=Math.random()*6.28;
+/* Layered paper-turn sound. Synthesised locally (no external audio file):
+   soft low-frequency air movement + papery flutter + a quiet landing tap. */
+var noiseBuf=null;
+function makeNoise(){
+  var sr=ctx.sampleRate,d=.9,n=Math.floor(sr*d),b=ctx.createBuffer(1,n,sr),a=b.getChannelData(0),brown=0;
   for(var i=0;i<n;i++){
-    var t=i/n,w=Math.random()*2-1;
-    last=(last+.045*w)/1.045;
-    var sweep=Math.pow(Math.max(0,Math.sin(Math.PI*t)),1.45);
-    var flutter=.72+.28*Math.sin(2*Math.PI*(17+13*t)*t+ph);
-    var landing=t>.88?Math.exp(-(t-.88)*72)*.22:0;
-    a[i]=(last*3.8+w*.025)*(sweep*flutter+landing);
+    var t=i/n,white=Math.random()*2-1;
+    brown=(brown+.035*white)/1.035;
+    var envelope=Math.pow(Math.max(0,Math.sin(Math.PI*t)),1.25);
+    var flutter=.76+.24*Math.sin(2*Math.PI*(12+16*t)*t+Math.random()*.04);
+    var fine=Math.sin(2*Math.PI*(37+8*Math.sin(t*8))*t)*.018;
+    a[i]=(brown*2.9+white*.045+fine)*(envelope*flutter);
   }
   return b;
 }
 function swish(){
-  if(!on) return;
+  if(!on)return;
   try{
-    ctx=ctx||new (window.AudioContext||window.webkitAudioContext)(); if(ctx.state==="suspended") ctx.resume();
-    buf=buf||makeBuf();
-    var t0=ctx.currentTime,s=ctx.createBufferSource();s.buffer=buf;s.playbackRate.value=.9+Math.random()*.18;
-    var hp=ctx.createBiquadFilter();hp.type="highpass";hp.frequency.value=130;
-    var lp=ctx.createBiquadFilter();lp.type="lowpass";lp.Q.value=.65;
-    lp.frequency.setValueAtTime(850,t0);
-    lp.frequency.exponentialRampToValueAtTime(2300,t0+.32);
-    lp.frequency.exponentialRampToValueAtTime(720,t0+.78);
-    var g=ctx.createGain();g.gain.setValueAtTime(.0001,t0);g.gain.linearRampToValueAtTime(.17,t0+.08);
-    g.gain.exponentialRampToValueAtTime(.0001,t0+.82);
-    s.connect(hp);hp.connect(lp);lp.connect(g);g.connect(ctx.destination);s.start(t0);s.stop(t0+.84);
+    ctx=ctx||new(window.AudioContext||window.webkitAudioContext)();
+    if(ctx.state==="suspended")ctx.resume();
+    noiseBuf=noiseBuf||makeNoise();
+    var t=ctx.currentTime,src=ctx.createBufferSource();src.buffer=noiseBuf;
+    src.playbackRate.value=.92+Math.random()*.13;
+    var hp=ctx.createBiquadFilter();hp.type="highpass";hp.frequency.value=115;
+    var lp=ctx.createBiquadFilter();lp.type="lowpass";lp.Q.value=.55;
+    lp.frequency.setValueAtTime(650,t);
+    lp.frequency.exponentialRampToValueAtTime(2100,t+.31);
+    lp.frequency.exponentialRampToValueAtTime(850,t+.82);
+    var gain=ctx.createGain();gain.gain.setValueAtTime(.0001,t);
+    gain.gain.linearRampToValueAtTime(.145,t+.09);
+    gain.gain.exponentialRampToValueAtTime(.0001,t+.88);
+    src.connect(hp);hp.connect(lp);lp.connect(gain);gain.connect(ctx.destination);
+    src.start(t);src.stop(t+.91);
+    /* tiny soft landing, deliberately quieter than the rustle */
+    var osc=ctx.createOscillator(),tap=ctx.createGain();
+    osc.type="sine";osc.frequency.setValueAtTime(115+Math.random()*18,t+.72);
+    osc.frequency.exponentialRampToValueAtTime(62,t+.83);
+    tap.gain.setValueAtTime(.0001,t+.72);tap.gain.linearRampToValueAtTime(.018,t+.735);
+    tap.gain.exponentialRampToValueAtTime(.0001,t+.86);
+    osc.connect(tap);tap.connect(ctx.destination);osc.start(t+.72);osc.stop(t+.87);
   }catch(e){}
 }
 /* the files are large: load only pages near the reader, free the far ones */
