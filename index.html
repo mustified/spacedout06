@@ -30,9 +30,18 @@ nav svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;st
 #count{min-width:96px;text-align:center;font-weight:300;color:var(--mute);font-variant-numeric:tabular-nums}
 #snd{position:absolute;right:clamp(14px,3vw,36px);bottom:26px}
 #snd.off{color:var(--mute)}#snd.off .w{display:none}
+#loader{position:fixed;inset:0;z-index:50;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;transition:opacity .6s ease,visibility .6s}
+#loader.done{opacity:0;visibility:hidden}
+#loader p{margin:0;font-weight:300;font-size:12px;letter-spacing:.28em;text-transform:uppercase}
+#loader p b{font-weight:500}
+.ln{position:relative;width:96px;height:1px;background:rgba(0,0,0,.08);overflow:hidden}
+.ln::after{content:"";position:absolute;inset:0;width:40%;background:var(--acc);animation:ln 1.2s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes ln{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
+@media (prefers-reduced-motion:reduce){.ln::after{animation-duration:3s}}
 </style>
 </head>
 <body>
+<div id="loader" role="status" aria-label="Loading"><p><b>Spaced Out</b> &nbsp;·&nbsp; Issue 06</p><div class="ln"></div></div>
 <header><b>Spaced Out</b><span>Issue 06 · <i>Roots</i></span></header>
 <main><div id="stage" class="cover"><div id="book"></div></div></main>
 <nav>
@@ -45,7 +54,7 @@ nav svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;st
 <script>window.St||document.write('<script src="page-flip.js"><\/script>')</script>
 <script>
 (function(){
-var N=44,EXT=".jpg",real=[],imgs=[],loaded={},PH="data:image/gif;base64,R0lGODlhAQABAAAAACwAAAAAAQABAAA=";
+var st=0,N=44,EXT=".jpg",real=[],imgs=[],loaded={},PH="data:image/gif;base64,R0lGODlhAQABAAAAACwAAAAAAQABAAA=";
 /* InDesign export names: pages, pages2, pages3 … pages44 */
 for(var i=1;i<=N;i++) real.push("pages/pages"+(i>1?i:"")+EXT);
 var $=function(s){return document.querySelector(s)},stage=$("#stage"),count=$("#count"),on=true,ctx=null,pf;
@@ -99,10 +108,11 @@ function ensure(c){
     if(want&&!loaded[k]){
       loaded[k]=1;
       (function(im,k){var n="pages"+(k>0?k+1:""),c=["pages/"+n+".jpg","pages/"+n+".JPG",n+".jpg",n+".JPG"],j=0;
-        im.onerror=function(){if(++j<c.length)im.src=c[j];else im.onerror=null};im.src=c[0]})(im,k);
+        im.onerror=function(){if(++j<c.length)im.src=c[j];else{im.onerror=null;if(k===st)ready()}};im.src=c[0]})(im,k);
     }else if(!want&&loaded[k]){loaded[k]=0;im.onerror=null;im.src=PH}
   }
 }
+function ready(){var l=$("#loader");if(!l)return;l.classList.add("done");setTimeout(function(){l.remove()},700)}
 function label(i){
   if(i===0) return "Cover"; if(i>=N-1) return "Back cover";
   var lo=i%2?i:i-1; return (lo+1)+" – "+(lo+2);
@@ -123,7 +133,9 @@ real.forEach(function(src,i){
   var im=new Image();im.src=PH;imgs[i]=im;im.alt="Spaced Out Issue 06, page "+(i+1);im.draggable=false;d.appendChild(im);book.appendChild(d);
 });
 pf.loadFromHTML(book.querySelectorAll(".page"));
-var h0=location.hash.match(/^#p(\d+)$/);ensure(h0?Math.min(Math.max(+h0[1],1),N)-1:0);
+var h0=location.hash.match(/^#p(\d+)$/);st=h0?Math.min(Math.max(+h0[1],1),N)-1:0;
+imgs[st].addEventListener("load",function(){if(this.src.indexOf("data:")!==0)ready()});setTimeout(ready,15000);
+ensure(st);
 pf.on("init",sync); pf.on("flip",sync); pf.on("changeState",function(e){if(e.data==="flipping") swish()});
 var m=location.hash.match(/^#p(\d+)$/);
 if(m) setTimeout(function(){pf.turnToPage(Math.min(Math.max(+m[1],1),N)-1);sync()},60);
